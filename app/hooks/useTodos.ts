@@ -3,7 +3,8 @@ import React from 'react'
 
 import { useAuth } from '~/contexts/AuthContext'
 import { supabase } from '~/lib/supabase'
-import type { CreateTodoInput, Todo, UpdateTodoInput } from '~/types/todo'
+import type { CreateTodoInput, Todo, UpdateTodoInput, UpdateTodoStatusInput, TodoStatus } from '~/types/todo'
+import { TODO_STATUS } from '~/types/todo'
 import type { TodoFilters } from '~/types/filters'
 
 // Query keys
@@ -185,4 +186,72 @@ export function useFilteredTodos(filters: TodoFilters) {
     ...queryResult,
     data: filteredTodos,
   }
+}
+
+// Get todos grouped by status for kanban board
+export function useTodosByStatus() {
+  const { user } = useAuth()
+  
+  return useQuery({
+    queryKey: [...todoKeys.lists(), 'by-status'],
+    queryFn: async (): Promise<Record<TodoStatus, Todo[]>> => {
+      if (!user) throw new Error('User not authenticated')
+
+      const { data, error } = await supabase
+        .from('todos')
+        .select(`
+          *,
+          categories (
+            name,
+            color
+          )
+        `)
+        .order('created_at', { ascending: false })
+
+      if (error) throw error
+      
+      // Group todos by status
+      return (data || []).reduce((acc, todo) => {
+        const status = (todo.status as TodoStatus) || TODO_STATUS.TODO
+        if (!acc[status]) acc[status] = []
+        acc[status].push(todo)
+        return acc
+      }, {
+        [TODO_STATUS.TODO]: [],
+        [TODO_STATUS.DOING]: [],
+        [TODO_STATUS.COMPLETED]: []
+      } as Record<TodoStatus, Todo[]>)
+    },
+    enabled: !!user,
+  })
+}
+
+// Update todo status for drag-and-drop
+export function useUpdateTodoStatus() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: async ({ id, status }: UpdateTodoStatusInput): Promise<Todo> => {
+      const completed = status === TODO_STATUS.COMPLETED
+      
+      const { data, error } = await supabase
+        .from('todos')
+        .update({ status, completed })
+        .eq('id', id)
+        .select(`
+          *,
+          categories (
+            name,
+            color
+          )
+        `)
+        .single()
+
+      if (error) throw error
+      return data
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: todoKeys.lists() })
+    },
+  })
 }

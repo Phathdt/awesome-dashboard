@@ -7,12 +7,12 @@ import { Label } from "~/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { useCreateTodo, useUpdateTodo } from "~/hooks/useTodos";
 import { useCategories } from "~/hooks/useCategories";
-import { type Todo, PRIORITY_LEVELS, createTodoSchema } from "~/types/todo";
+import { type Todo, PRIORITY_LEVELS, STATUS_LABELS, TODO_STATUS, type TodoStatus } from "~/types/todo";
 import { Loader2, Save, X } from "lucide-react";
 import { z } from "zod";
 
 interface TodoFormProps {
-  todo?: Todo;
+  initialData?: Todo;
   onSuccess: () => void;
   onCancel: () => void;
 }
@@ -22,13 +22,14 @@ const todoFormSchema = z.object({
   title: z.string().min(1, 'Title is required').max(100, 'Title too long'),
   description: z.string().max(500, 'Description too long').optional(),
   priority: z.number().min(1).max(3),
+  status: z.enum(['todo', 'doing', 'completed']),
   due_date: z.string().optional(),
   category_id: z.string().optional(),
 });
 
 type TodoFormData = z.infer<typeof todoFormSchema>;
 
-export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
+export function TodoForm({ initialData: todo, onSuccess, onCancel }: TodoFormProps) {
   const createTodo = useCreateTodo();
   const updateTodo = useUpdateTodo();
   const { data: categories = [] } = useCategories();
@@ -47,6 +48,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
       title: todo?.title || "",
       description: todo?.description || "",
       priority: todo?.priority ?? 1,
+      status: (todo?.status as TodoStatus) || TODO_STATUS.TODO,
       due_date: todo?.due_date ? new Date(todo.due_date).toISOString().split('T')[0] : "",
       category_id: todo?.category_id || "",
     },
@@ -58,6 +60,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
         title: data.title.trim(),
         description: data.description?.trim() || undefined,
         priority: data.priority,
+        status: data.status as TodoStatus,
         due_date: data.due_date ? new Date(data.due_date) : undefined,
         category_id: data.category_id || undefined,
       };
@@ -131,6 +134,35 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
         />
         {errors.priority && (
           <p className="text-sm text-destructive">{errors.priority.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="status">Status</Label>
+        <Controller
+          name="status"
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value}
+              onValueChange={field.onChange}
+              disabled={isLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select status" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {errors.status && (
+          <p className="text-sm text-destructive">{errors.status.message}</p>
         )}
       </div>
 

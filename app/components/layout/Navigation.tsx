@@ -1,7 +1,7 @@
 import { Button } from '~/components/ui/button'
 import { useAuth } from '~/contexts/AuthContext'
 import { cn } from '~/lib/utils'
-import { CheckSquare, Home, PlusCircle, Settings, User } from 'lucide-react'
+import { CheckSquare, Home, User } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
 interface NavigationProps {
@@ -26,19 +26,9 @@ export function Navigation({ className, onItemClick }: NavigationProps) {
       icon: CheckSquare,
     },
     {
-      href: '/todos/new',
-      label: 'New Todo',
-      icon: PlusCircle,
-    },
-    {
       href: '/profile',
       label: 'Profile',
       icon: User,
-    },
-    {
-      href: '/settings',
-      label: 'Settings',
-      icon: Settings,
     },
   ]
 

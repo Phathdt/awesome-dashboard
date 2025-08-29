@@ -1,5 +1,20 @@
 import { z } from 'zod'
 
+// Todo status levels
+export const TODO_STATUS = {
+  TODO: 'todo',
+  DOING: 'doing',
+  COMPLETED: 'completed',
+} as const
+
+export type TodoStatus = typeof TODO_STATUS[keyof typeof TODO_STATUS]
+
+export const STATUS_LABELS = {
+  [TODO_STATUS.TODO]: 'To Do',
+  [TODO_STATUS.DOING]: 'In Progress',
+  [TODO_STATUS.COMPLETED]: 'Completed',
+} as const
+
 // Priority levels
 export const PRIORITY_LEVELS = {
   1: 'Low',
@@ -27,7 +42,8 @@ export interface Todo {
   user_id: string
   title: string
   description?: string
-  completed: boolean
+  completed: boolean // Keep for backward compatibility
+  status: TodoStatus // New field for kanban workflow
   priority: number
   due_date?: string
   category_id?: string
@@ -44,6 +60,7 @@ export interface CreateTodoInput {
   title: string
   description?: string
   priority?: number
+  status?: TodoStatus
   due_date?: Date
   category_id?: string
 }
@@ -52,9 +69,15 @@ export interface UpdateTodoInput {
   title?: string
   description?: string
   completed?: boolean
+  status?: TodoStatus
   priority?: number
   due_date?: Date
   category_id?: string
+}
+
+export interface UpdateTodoStatusInput {
+  id: string
+  status: TodoStatus
 }
 
 // Form types can be inferred in components as needed

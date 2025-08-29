@@ -58,7 +58,7 @@ export function TodoItem({ todo }: TodoItemProps) {
       <Card>
         <CardContent className="p-4">
           <TodoForm
-            todo={todo}
+            initialData={todo}
             onSuccess={() => setIsEditing(false)}
             onCancel={() => setIsEditing(false)}
           />
