@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { DashboardLayout } from '~/components/layout/Layout'
 import { Button } from '~/components/ui/button'
@@ -6,6 +6,9 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '~/com
 import { useAuth } from '~/contexts/AuthContext'
 import { Calendar, CheckSquare, Plus, TrendingUp } from 'lucide-react'
 import { useNavigate, type MetaFunction } from 'react-router'
+import { TodoList } from '~/components/todo/TodoList'
+import { TodoForm } from '~/components/todo/TodoForm'
+import { useTodos } from '~/hooks/useTodos'
 
 export const meta: MetaFunction = () => {
   return [{ title: 'Dashboard | Todo App' }, { name: 'description', content: 'Your personal todo dashboard' }]
@@ -16,6 +19,8 @@ export const meta: MetaFunction = () => {
 export default function DashboardPage() {
   const { user, loading, initialized } = useAuth()
   const navigate = useNavigate()
+  const { data: todos } = useTodos()
+  const [showQuickForm, setShowQuickForm] = useState(false)
 
   // Redirect to login if not authenticated
   useEffect(() => {
@@ -41,19 +46,28 @@ export default function DashboardPage() {
     return null
   }
 
-  // Mock data - will be replaced with real data from Supabase in Phase 2
+  // Calculate real stats from todos data
+  const totalTodos = todos?.length || 0
+  const completedTodos = todos?.filter(todo => todo.completed).length || 0
+  const pendingTodos = totalTodos - completedTodos
+  const dueSoon = todos?.filter(todo => {
+    if (!todo.due_date || todo.completed) return false
+    const dueDate = new Date(todo.due_date)
+    const today = new Date()
+    const tomorrow = new Date(today)
+    tomorrow.setDate(today.getDate() + 1)
+    return dueDate <= tomorrow
+  }).length || 0
+
   const stats = {
-    totalTodos: 12,
-    completedTodos: 7,
-    pendingTodos: 5,
-    dueSoon: 2,
+    totalTodos,
+    completedTodos,
+    pendingTodos,
+    dueSoon,
   }
 
-  const recentTodos = [
-    { id: 1, title: 'Complete project proposal', completed: false, dueDate: '2025-08-30' },
-    { id: 2, title: 'Review team feedback', completed: true, dueDate: '2025-08-29' },
-    { id: 3, title: 'Prepare presentation', completed: false, dueDate: '2025-08-31' },
-  ]
+  // Get the most recent todos (limit to 3 for the overview)
+  const recentTodos = todos?.slice(0, 3) || []
 
   return (
     <DashboardLayout>
@@ -66,11 +80,27 @@ export default function DashboardPage() {
             </h1>
             <p className='text-muted-foreground'>Here's an overview of your todos and productivity.</p>
           </div>
-          <Button>
+          <Button onClick={() => setShowQuickForm(!showQuickForm)}>
             <Plus className='mr-2 h-4 w-4' />
             New Todo
           </Button>
         </div>
+
+        {/* Quick Todo Form */}
+        {showQuickForm && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Create New Todo</CardTitle>
+              <CardDescription>Quickly add a new todo to your list</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <TodoForm 
+                onSuccess={() => setShowQuickForm(false)} 
+                onCancel={() => setShowQuickForm(false)} 
+              />
+            </CardContent>
+          </Card>
+        )}
 
         {/* Stats Cards */}
         <div className='grid gap-4 md:grid-cols-2 lg:grid-cols-4'>
@@ -93,7 +123,7 @@ export default function DashboardPage() {
             <CardContent>
               <div className='text-2xl font-bold'>{stats.completedTodos}</div>
               <p className='text-xs text-muted-foreground'>
-                {Math.round((stats.completedTodos / stats.totalTodos) * 100)}% completion rate
+                {stats.totalTodos > 0 ? Math.round((stats.completedTodos / stats.totalTodos) * 100) : 0}% completion rate
               </p>
             </CardContent>
           </Card>
@@ -115,13 +145,13 @@ export default function DashboardPage() {
               <TrendingUp className='h-4 w-4 text-muted-foreground' />
             </CardHeader>
             <CardContent>
-              <div className='text-2xl font-bold'>{Math.round((stats.completedTodos / stats.totalTodos) * 100)}%</div>
-              <p className='text-xs text-muted-foreground'>+5% from yesterday</p>
+              <div className='text-2xl font-bold'>{stats.totalTodos > 0 ? Math.round((stats.completedTodos / stats.totalTodos) * 100) : 0}%</div>
+              <p className='text-xs text-muted-foreground'>Overall completion rate</p>
             </CardContent>
           </Card>
         </div>
 
-        {/* Recent Todos */}
+        {/* Recent Todos Overview */}
         <div className='grid gap-4 md:grid-cols-2'>
           <Card>
             <CardHeader>
@@ -129,23 +159,29 @@ export default function DashboardPage() {
               <CardDescription>Your most recently created todos</CardDescription>
             </CardHeader>
             <CardContent>
-              <div className='space-y-3'>
-                {recentTodos.map((todo) => (
-                  <div key={todo.id} className='flex items-center space-x-3'>
-                    <div className={`h-2 w-2 rounded-full ${todo.completed ? 'bg-green-500' : 'bg-yellow-500'}`} />
-                    <div className='flex-1 space-y-1'>
-                      <p
-                        className={`text-sm font-medium leading-none ${todo.completed ? 'line-through text-muted-foreground' : ''}`}
-                      >
-                        {todo.title}
-                      </p>
-                      <p className='text-xs text-muted-foreground'>
-                        Due: {new Date(todo.dueDate).toLocaleDateString()}
-                      </p>
+              {recentTodos.length > 0 ? (
+                <div className='space-y-3'>
+                  {recentTodos.map((todo) => (
+                    <div key={todo.id} className='flex items-center space-x-3'>
+                      <div className={`h-2 w-2 rounded-full ${todo.completed ? 'bg-green-500' : 'bg-yellow-500'}`} />
+                      <div className='flex-1 space-y-1'>
+                        <p
+                          className={`text-sm font-medium leading-none ${todo.completed ? 'line-through text-muted-foreground' : ''}`}
+                        >
+                          {todo.title}
+                        </p>
+                        {todo.due_date && (
+                          <p className='text-xs text-muted-foreground'>
+                            Due: {new Date(todo.due_date).toLocaleDateString()}
+                          </p>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
-              </div>
+                  ))}
+                </div>
+              ) : (
+                <p className='text-sm text-muted-foreground'>No todos created yet.</p>
+              )}
             </CardContent>
           </Card>
 
@@ -155,20 +191,37 @@ export default function DashboardPage() {
               <CardDescription>Common tasks and shortcuts</CardDescription>
             </CardHeader>
             <CardContent className='space-y-3'>
-              <Button variant='outline' className='w-full justify-start'>
+              <Button 
+                variant='outline' 
+                className='w-full justify-start'
+                onClick={() => setShowQuickForm(true)}
+              >
                 <Plus className='mr-2 h-4 w-4' />
                 Create New Todo
               </Button>
-              <Button variant='outline' className='w-full justify-start'>
+              <Button 
+                variant='outline' 
+                className='w-full justify-start'
+                onClick={() => {
+                  document.getElementById('todo-list-section')?.scrollIntoView({ 
+                    behavior: 'smooth' 
+                  })
+                }}
+              >
                 <CheckSquare className='mr-2 h-4 w-4' />
                 View All Todos
               </Button>
-              <Button variant='outline' className='w-full justify-start'>
+              <Button variant='outline' className='w-full justify-start' disabled>
                 <Calendar className='mr-2 h-4 w-4' />
-                View Calendar
+                View Calendar (Coming Soon)
               </Button>
             </CardContent>
           </Card>
+        </div>
+
+        {/* Full Todo List */}
+        <div id="todo-list-section">
+          <TodoList />
         </div>
       </div>
     </DashboardLayout>

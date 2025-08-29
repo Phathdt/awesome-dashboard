@@ -1,0 +1,161 @@
+import { useForm, Controller } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
+import { Textarea } from "~/components/ui/textarea";
+import { Label } from "~/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { useCreateTodo, useUpdateTodo } from "~/hooks/useTodos";
+import { type Todo, PRIORITY_LEVELS, createTodoSchema } from "~/types/todo";
+import { Loader2, Save, X } from "lucide-react";
+import { z } from "zod";
+
+interface TodoFormProps {
+  todo?: Todo;
+  onSuccess: () => void;
+  onCancel: () => void;
+}
+
+// Extended schema with due_date as string for form handling
+const todoFormSchema = z.object({
+  title: z.string().min(1, 'Title is required').max(100, 'Title too long'),
+  description: z.string().max(500, 'Description too long').optional(),
+  priority: z.number().min(1).max(3),
+  due_date: z.string().optional(),
+});
+
+type TodoFormData = z.infer<typeof todoFormSchema>;
+
+export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
+  const createTodo = useCreateTodo();
+  const updateTodo = useUpdateTodo();
+  const isEditing = !!todo;
+  const isLoading = createTodo.isPending || updateTodo.isPending;
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors },
+    reset,
+  } = useForm<TodoFormData>({
+    resolver: zodResolver(todoFormSchema),
+    defaultValues: {
+      title: todo?.title || "",
+      description: todo?.description || "",
+      priority: todo?.priority ?? 1,
+      due_date: todo?.due_date ? new Date(todo.due_date).toISOString().split('T')[0] : "",
+    },
+  });
+
+  const onSubmit = async (data: TodoFormData) => {
+    try {
+      const formData = {
+        title: data.title.trim(),
+        description: data.description?.trim() || undefined,
+        priority: data.priority,
+        due_date: data.due_date ? new Date(data.due_date) : undefined,
+      };
+
+      if (isEditing && todo) {
+        await updateTodo.mutateAsync({
+          id: todo.id,
+          updates: formData,
+        });
+      } else {
+        await createTodo.mutateAsync(formData);
+      }
+      reset();
+      onSuccess();
+    } catch (error) {
+      console.error("Error saving todo:", error);
+    }
+  };
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="title">Title *</Label>
+        <Input
+          id="title"
+          placeholder="Enter todo title..."
+          {...register("title")}
+          disabled={isLoading}
+        />
+        {errors.title && (
+          <p className="text-sm text-destructive">{errors.title.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="description">Description (optional)</Label>
+        <Textarea
+          id="description"
+          placeholder="Enter description..."
+          {...register("description")}
+          disabled={isLoading}
+        />
+        {errors.description && (
+          <p className="text-sm text-destructive">{errors.description.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="priority">Priority</Label>
+        <Controller
+          name="priority"
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value.toString()}
+              onValueChange={(value) => field.onChange(parseInt(value))}
+              disabled={isLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select priority" />
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(PRIORITY_LEVELS).map(([value, label]) => (
+                  <SelectItem key={value} value={value}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {errors.priority && (
+          <p className="text-sm text-destructive">{errors.priority.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="due_date">Due Date (optional)</Label>
+        <Input
+          id="due_date"
+          type="date"
+          {...register("due_date")}
+          disabled={isLoading}
+        />
+        {errors.due_date && (
+          <p className="text-sm text-destructive">{errors.due_date.message}</p>
+        )}
+      </div>
+
+      <div className="flex justify-end space-x-2">
+        <Button type="button" variant="outline" onClick={onCancel} disabled={isLoading}>
+          <X className="h-4 w-4 mr-2" />
+          Cancel
+        </Button>
+        <Button type="submit" disabled={isLoading}>
+          {isLoading ? (
+            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+          ) : (
+            <Save className="h-4 w-4 mr-2" />
+          )}
+          {isEditing ? "Update Todo" : "Create Todo"}
+        </Button>
+      </div>
+    </form>
+  );
+}

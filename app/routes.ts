@@ -13,4 +13,7 @@ export default [
 
   // Keep the original home route for backward compatibility
   route('home', 'routes/home.tsx'),
+
+  // Catch-all 404 route (must be last)
+  route('*', 'routes/$.tsx'),
 ] satisfies RouteConfig
