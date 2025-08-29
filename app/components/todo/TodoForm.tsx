@@ -6,6 +6,7 @@ import { Textarea } from "~/components/ui/textarea";
 import { Label } from "~/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { useCreateTodo, useUpdateTodo } from "~/hooks/useTodos";
+import { useCategories } from "~/hooks/useCategories";
 import { type Todo, PRIORITY_LEVELS, createTodoSchema } from "~/types/todo";
 import { Loader2, Save, X } from "lucide-react";
 import { z } from "zod";
@@ -22,6 +23,7 @@ const todoFormSchema = z.object({
   description: z.string().max(500, 'Description too long').optional(),
   priority: z.number().min(1).max(3),
   due_date: z.string().optional(),
+  category_id: z.string().optional(),
 });
 
 type TodoFormData = z.infer<typeof todoFormSchema>;
@@ -29,6 +31,7 @@ type TodoFormData = z.infer<typeof todoFormSchema>;
 export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
   const createTodo = useCreateTodo();
   const updateTodo = useUpdateTodo();
+  const { data: categories = [] } = useCategories();
   const isEditing = !!todo;
   const isLoading = createTodo.isPending || updateTodo.isPending;
 
@@ -45,6 +48,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
       description: todo?.description || "",
       priority: todo?.priority ?? 1,
       due_date: todo?.due_date ? new Date(todo.due_date).toISOString().split('T')[0] : "",
+      category_id: todo?.category_id || "",
     },
   });
 
@@ -55,6 +59,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
         description: data.description?.trim() || undefined,
         priority: data.priority,
         due_date: data.due_date ? new Date(data.due_date) : undefined,
+        category_id: data.category_id || undefined,
       };
 
       if (isEditing && todo) {
@@ -126,6 +131,42 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
         />
         {errors.priority && (
           <p className="text-sm text-destructive">{errors.priority.message}</p>
+        )}
+      </div>
+
+      <div className="space-y-2">
+        <Label htmlFor="category">Category (optional)</Label>
+        <Controller
+          name="category_id"
+          control={control}
+          render={({ field }) => (
+            <Select
+              value={field.value || "none"}
+              onValueChange={(value) => field.onChange(value === "none" ? undefined : value)}
+              disabled={isLoading}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select category" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="none">No category</SelectItem>
+                {categories.map((category) => (
+                  <SelectItem key={category.id} value={category.id}>
+                    <div className="flex items-center gap-2">
+                      <div
+                        className="w-3 h-3 rounded-full"
+                        style={{ backgroundColor: category.color }}
+                      />
+                      {category.name}
+                    </div>
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
+        />
+        {errors.category_id && (
+          <p className="text-sm text-destructive">{errors.category_id.message}</p>
         )}
       </div>
 

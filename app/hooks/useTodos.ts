@@ -1,8 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import React from 'react'
 
 import { useAuth } from '~/contexts/AuthContext'
 import { supabase } from '~/lib/supabase'
 import type { CreateTodoInput, Todo, UpdateTodoInput } from '~/types/todo'
+import type { TodoFilters } from '~/types/filters'
 
 // Query keys
 export const todoKeys = {
@@ -22,7 +24,16 @@ export function useTodos() {
     queryFn: async (): Promise<Todo[]> => {
       if (!user) throw new Error('User not authenticated')
 
-      const { data, error } = await supabase.from('todos').select('*').order('created_at', { ascending: false })
+      const { data, error } = await supabase
+        .from('todos')
+        .select(`
+          *,
+          categories (
+            name,
+            color
+          )
+        `)
+        .order('created_at', { ascending: false })
 
       if (error) throw error
       return data || []
@@ -100,4 +111,78 @@ export function useToggleTodo() {
       })
     },
   })
+}
+
+// Filtered todos hook with advanced filtering
+export function useFilteredTodos(filters: TodoFilters) {
+  const { data: allTodos, ...queryResult } = useTodos()
+
+  const filteredTodos = React.useMemo(() => {
+    if (!allTodos) return []
+
+    let filtered = allTodos.filter((todo) => {
+      // Search filter
+      if (filters.search && !todo.title.toLowerCase().includes(filters.search.toLowerCase())) {
+        return false
+      }
+
+      // Category filter
+      if (filters.category && todo.category_id !== filters.category) {
+        return false
+      }
+
+      // Priority filter
+      if (filters.priority && todo.priority !== filters.priority) {
+        return false
+      }
+
+      // Completed filter
+      if (filters.completed !== null && todo.completed !== filters.completed) {
+        return false
+      }
+
+      // Overdue filter
+      if (filters.overdue) {
+        const now = new Date()
+        const isOverdue = !todo.completed && todo.due_date && new Date(todo.due_date) < now
+        if (!isOverdue) return false
+      }
+
+      return true
+    })
+
+    // Sort the filtered results
+    filtered = filtered.sort((a, b) => {
+      const { sortBy, sortOrder } = filters
+
+      let comparison = 0
+
+      switch (sortBy) {
+        case 'title':
+          comparison = a.title.localeCompare(b.title)
+          break
+        case 'priority':
+          comparison = b.priority - a.priority // Default high to low
+          break
+        case 'due_date':
+          const aDate = a.due_date ? new Date(a.due_date) : new Date(8640000000000000) // Max date for nulls
+          const bDate = b.due_date ? new Date(b.due_date) : new Date(8640000000000000)
+          comparison = aDate.getTime() - bDate.getTime()
+          break
+        case 'created_at':
+        default:
+          comparison = new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+          break
+      }
+
+      return sortOrder === 'desc' ? -comparison : comparison
+    })
+
+    return filtered
+  }, [allTodos, filters])
+
+  return {
+    ...queryResult,
+    data: filteredTodos,
+  }
 }

@@ -10,6 +10,7 @@ export default [
 
   // Protected routes
   route('dashboard', 'routes/dashboard.tsx'),
+  route('profile', 'routes/profile.tsx'),
 
   // Keep the original home route for backward compatibility
   route('home', 'routes/home.tsx'),

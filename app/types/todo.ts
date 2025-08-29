@@ -15,6 +15,7 @@ export const todoSchema = z.object({
   description: z.string().max(500, 'Description too long').optional(),
   priority: z.number().min(1).max(3).default(1),
   due_date: z.date().optional(),
+  category_id: z.string().optional(),
 })
 
 export const createTodoSchema = todoSchema
@@ -29,8 +30,14 @@ export interface Todo {
   completed: boolean
   priority: number
   due_date?: string
+  category_id?: string
   created_at: string
   updated_at: string
+  // Joined data from categories table
+  categories?: {
+    name: string
+    color: string
+  }
 }
 
 export interface CreateTodoInput {
@@ -38,6 +45,7 @@ export interface CreateTodoInput {
   description?: string
   priority?: number
   due_date?: Date
+  category_id?: string
 }
 
 export interface UpdateTodoInput {
@@ -46,6 +54,7 @@ export interface UpdateTodoInput {
   completed?: boolean
   priority?: number
   due_date?: Date
+  category_id?: string
 }
 
 // Form types can be inferred in components as needed

@@ -96,6 +96,23 @@ export function TodoItem({ todo }: TodoItemProps) {
                 {PRIORITY_LEVELS[todo.priority as keyof typeof PRIORITY_LEVELS]}
               </Badge>
 
+              {todo.categories && (
+                <Badge 
+                  variant="outline" 
+                  className="border-current text-current"
+                  style={{ 
+                    borderColor: todo.categories.color, 
+                    color: todo.categories.color 
+                  }}
+                >
+                  <div
+                    className="w-2 h-2 rounded-full mr-1"
+                    style={{ backgroundColor: todo.categories.color }}
+                  />
+                  {todo.categories.name}
+                </Badge>
+              )}
+
               {dueDate && (
                 <div className={cn(
                   "flex items-center text-xs",
