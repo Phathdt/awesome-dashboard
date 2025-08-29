@@ -40,20 +40,20 @@ CREATE TABLE public.categories (
 ALTER TABLE public.categories ENABLE ROW LEVEL SECURITY;
 
 -- Policies
-CREATE POLICY "Users can view their own categories" 
-ON public.categories FOR SELECT 
+CREATE POLICY "Users can view their own categories"
+ON public.categories FOR SELECT
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can insert their own categories" 
-ON public.categories FOR INSERT 
+CREATE POLICY "Users can insert their own categories"
+ON public.categories FOR INSERT
 WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update their own categories" 
-ON public.categories FOR UPDATE 
+CREATE POLICY "Users can update their own categories"
+ON public.categories FOR UPDATE
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete their own categories" 
-ON public.categories FOR DELETE 
+CREATE POLICY "Users can delete their own categories"
+ON public.categories FOR DELETE
 USING (auth.uid() = user_id);
 
 -- Add updated_at trigger
@@ -65,7 +65,7 @@ CREATE TRIGGER handle_updated_at BEFORE UPDATE ON public.categories
 
 ```sql
 -- Add category reference to todos table
-ALTER TABLE public.todos 
+ALTER TABLE public.todos
 ADD COLUMN category_id UUID REFERENCES public.categories(id) ON DELETE SET NULL;
 
 -- Add index for category queries
@@ -91,16 +91,16 @@ CREATE TABLE public.user_preferences (
 ALTER TABLE public.user_preferences ENABLE ROW LEVEL SECURITY;
 
 -- Policies
-CREATE POLICY "Users can view their own preferences" 
-ON public.user_preferences FOR SELECT 
+CREATE POLICY "Users can view their own preferences"
+ON public.user_preferences FOR SELECT
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can insert their own preferences" 
-ON public.user_preferences FOR INSERT 
+CREATE POLICY "Users can insert their own preferences"
+ON public.user_preferences FOR INSERT
 WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update their own preferences" 
-ON public.user_preferences FOR UPDATE 
+CREATE POLICY "Users can update their own preferences"
+ON public.user_preferences FOR UPDATE
 USING (auth.uid() = user_id);
 
 -- Add updated_at trigger
@@ -113,59 +113,62 @@ CREATE TRIGGER handle_updated_at BEFORE UPDATE ON public.user_preferences
 ### File: `app/types/category.ts`
 
 ```typescript
-import { z } from "zod";
+import { z } from 'zod'
 
 export const categorySchema = z.object({
-  name: z.string().min(1, "Category name is required").max(50, "Name too long"),
-  color: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Invalid color format").default("#6366f1"),
-});
+  name: z.string().min(1, 'Category name is required').max(50, 'Name too long'),
+  color: z
+    .string()
+    .regex(/^#[0-9A-Fa-f]{6}$/, 'Invalid color format')
+    .default('#6366f1'),
+})
 
 export interface Category {
-  id: string;
-  user_id: string;
-  name: string;
-  color: string;
-  created_at: string;
-  updated_at: string;
+  id: string
+  user_id: string
+  name: string
+  color: string
+  created_at: string
+  updated_at: string
 }
 
-export type CategoryFormData = z.infer<typeof categorySchema>;
+export type CategoryFormData = z.infer<typeof categorySchema>
 ```
 
 ### File: `app/types/filters.ts`
 
 ```typescript
 export interface TodoFilters {
-  search: string;
-  category: string | null;
-  priority: number | null;
-  completed: boolean | null;
-  overdue: boolean;
-  sortBy: 'created_at' | 'due_date' | 'priority' | 'title';
-  sortOrder: 'asc' | 'desc';
+  search: string
+  category: string | null
+  priority: number | null
+  completed: boolean | null
+  overdue: boolean
+  sortBy: 'created_at' | 'due_date' | 'priority' | 'title'
+  sortOrder: 'asc' | 'desc'
 }
 
 export interface TodoStats {
-  total: number;
-  completed: number;
-  pending: number;
-  overdue: number;
+  total: number
+  completed: number
+  pending: number
+  overdue: number
   byPriority: {
-    high: number;
-    medium: number;
-    low: number;
-  };
+    high: number
+    medium: number
+    low: number
+  }
   byCategory: Array<{
-    category: string;
-    count: number;
-    color: string;
-  }>;
-  completionRate: number;
+    category: string
+    count: number
+    color: string
+  }>
+  completionRate: number
   weeklyTrend: Array<{
-    date: string;
-    completed: number;
-    created: number;
-  }>;
+    date: string
+    completed: number
+    created: number
+  }>
 }
 ```
 
@@ -174,187 +177,172 @@ export interface TodoStats {
 ### File: `app/hooks/useCategories.ts`
 
 ```typescript
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "~/lib/supabase";
-import type { Category, CategoryFormData } from "~/types/category";
-import { useAuth } from "~/contexts/AuthContext";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { useAuth } from '~/contexts/AuthContext'
+import { supabase } from '~/lib/supabase'
+import type { Category, CategoryFormData } from '~/types/category'
 
 export const categoryKeys = {
   all: ['categories'] as const,
   lists: () => [...categoryKeys.all, 'list'] as const,
   list: (filters: string) => [...categoryKeys.lists(), filters] as const,
-};
+}
 
 export function useCategories() {
-  const { user } = useAuth();
-  
+  const { user } = useAuth()
+
   return useQuery({
     queryKey: categoryKeys.lists(),
     queryFn: async (): Promise<Category[]> => {
-      if (!user) throw new Error("User not authenticated");
-      
-      const { data, error } = await supabase
-        .from('categories')
-        .select('*')
-        .order('name', { ascending: true });
-      
-      if (error) throw error;
-      return data || [];
+      if (!user) throw new Error('User not authenticated')
+
+      const { data, error } = await supabase.from('categories').select('*').order('name', { ascending: true })
+
+      if (error) throw error
+      return data || []
     },
     enabled: !!user,
-  });
+  })
 }
 
 export function useCreateCategory() {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  
+  const queryClient = useQueryClient()
+  const { user } = useAuth()
+
   return useMutation({
     mutationFn: async (newCategory: CategoryFormData): Promise<Category> => {
-      if (!user) throw new Error("User not authenticated");
-      
+      if (!user) throw new Error('User not authenticated')
+
       const { data, error } = await supabase
         .from('categories')
         .insert([{ ...newCategory, user_id: user.id }])
         .select()
-        .single();
-      
-      if (error) throw error;
-      return data;
+        .single()
+
+      if (error) throw error
+      return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: categoryKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: categoryKeys.lists() })
     },
-  });
+  })
 }
 
 export function useUpdateCategory() {
-  const queryClient = useQueryClient();
-  
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: Partial<CategoryFormData> }): Promise<Category> => {
-      const { data, error } = await supabase
-        .from('categories')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-      
-      if (error) throw error;
-      return data;
+      const { data, error } = await supabase.from('categories').update(updates).eq('id', id).select().single()
+
+      if (error) throw error
+      return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: categoryKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: categoryKeys.lists() })
     },
-  });
+  })
 }
 
 export function useDeleteCategory() {
-  const queryClient = useQueryClient();
-  
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: async (id: string): Promise<void> => {
-      const { error } = await supabase
-        .from('categories')
-        .delete()
-        .eq('id', id);
-      
-      if (error) throw error;
+      const { error } = await supabase.from('categories').delete().eq('id', id)
+
+      if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: categoryKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: categoryKeys.lists() })
     },
-  });
+  })
 }
 ```
 
 ### File: `app/hooks/useTodoStats.ts`
 
 ```typescript
-import { useQuery } from "@tanstack/react-query";
-import { supabase } from "~/lib/supabase";
-import type { TodoStats } from "~/types/filters";
-import { useAuth } from "~/contexts/AuthContext";
+import { useQuery } from '@tanstack/react-query'
+
+import { useAuth } from '~/contexts/AuthContext'
+import { supabase } from '~/lib/supabase'
+import type { TodoStats } from '~/types/filters'
 
 export function useTodoStats() {
-  const { user } = useAuth();
-  
+  const { user } = useAuth()
+
   return useQuery({
     queryKey: ['todo-stats'],
     queryFn: async (): Promise<TodoStats> => {
-      if (!user) throw new Error("User not authenticated");
-      
+      if (!user) throw new Error('User not authenticated')
+
       // Fetch all todos with categories
-      const { data: todos, error } = await supabase
-        .from('todos')
-        .select(`
+      const { data: todos, error } = await supabase.from('todos').select(`
           *,
           categories (
             name,
             color
           )
-        `);
-      
-      if (error) throw error;
-      
-      const now = new Date();
-      const total = todos.length;
-      const completed = todos.filter(t => t.completed).length;
-      const pending = total - completed;
-      const overdue = todos.filter(t => 
-        !t.completed && t.due_date && new Date(t.due_date) < now
-      ).length;
-      
+        `)
+
+      if (error) throw error
+
+      const now = new Date()
+      const total = todos.length
+      const completed = todos.filter((t) => t.completed).length
+      const pending = total - completed
+      const overdue = todos.filter((t) => !t.completed && t.due_date && new Date(t.due_date) < now).length
+
       const byPriority = {
-        high: todos.filter(t => t.priority === 3).length,
-        medium: todos.filter(t => t.priority === 2).length,
-        low: todos.filter(t => t.priority === 1).length,
-      };
-      
+        high: todos.filter((t) => t.priority === 3).length,
+        medium: todos.filter((t) => t.priority === 2).length,
+        low: todos.filter((t) => t.priority === 1).length,
+      }
+
       // Group by category
-      const categoryGroups = todos.reduce((acc, todo) => {
-        const categoryName = todo.categories?.name || 'Uncategorized';
-        const categoryColor = todo.categories?.color || '#6b7280';
-        
-        if (!acc[categoryName]) {
-          acc[categoryName] = { count: 0, color: categoryColor };
-        }
-        acc[categoryName].count++;
-        return acc;
-      }, {} as Record<string, { count: number; color: string }>);
-      
+      const categoryGroups = todos.reduce(
+        (acc, todo) => {
+          const categoryName = todo.categories?.name || 'Uncategorized'
+          const categoryColor = todo.categories?.color || '#6b7280'
+
+          if (!acc[categoryName]) {
+            acc[categoryName] = { count: 0, color: categoryColor }
+          }
+          acc[categoryName].count++
+          return acc
+        },
+        {} as Record<string, { count: number; color: string }>
+      )
+
       const byCategory = Object.entries(categoryGroups).map(([category, data]) => ({
         category,
         count: data.count,
         color: data.color,
-      }));
-      
+      }))
+
       // Calculate weekly trend (last 7 days)
-      const weekAgo = new Date();
-      weekAgo.setDate(weekAgo.getDate() - 7);
-      
-      const weeklyTrend = [];
+      const weekAgo = new Date()
+      weekAgo.setDate(weekAgo.getDate() - 7)
+
+      const weeklyTrend = []
       for (let i = 6; i >= 0; i--) {
-        const date = new Date();
-        date.setDate(date.getDate() - i);
-        const dateStr = date.toISOString().split('T')[0];
-        
-        const dayCompleted = todos.filter(t => 
-          t.completed && 
-          t.updated_at.split('T')[0] === dateStr
-        ).length;
-        
-        const dayCreated = todos.filter(t => 
-          t.created_at.split('T')[0] === dateStr
-        ).length;
-        
+        const date = new Date()
+        date.setDate(date.getDate() - i)
+        const dateStr = date.toISOString().split('T')[0]
+
+        const dayCompleted = todos.filter((t) => t.completed && t.updated_at.split('T')[0] === dateStr).length
+
+        const dayCreated = todos.filter((t) => t.created_at.split('T')[0] === dateStr).length
+
         weeklyTrend.push({
           date: dateStr,
           completed: dayCompleted,
           created: dayCreated,
-        });
+        })
       }
-      
+
       return {
         total,
         completed,
@@ -364,11 +352,11 @@ export function useTodoStats() {
         byCategory,
         completionRate: total > 0 ? Math.round((completed / total) * 100) : 0,
         weeklyTrend,
-      };
+      }
     },
     enabled: !!user,
     refetchInterval: 5 * 60 * 1000, // Refetch every 5 minutes
-  });
+  })
 }
 ```
 
@@ -399,7 +387,7 @@ interface TodoFiltersProps {
 export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCount }: TodoFiltersProps) {
   const { data: categories } = useCategories();
   const [isExpanded, setIsExpanded] = useState(false);
-  
+
   const activeFiltersCount = [
     filters.category,
     filters.priority,
@@ -407,7 +395,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
     filters.overdue,
     filters.search,
   ].filter(Boolean).length;
-  
+
   const resetFilters = () => {
     onFiltersChange({
       search: '',
@@ -419,7 +407,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
       sortOrder: 'desc',
     });
   };
-  
+
   const handleFilterChange = (key: keyof TodoFilters, value: any) => {
     onFiltersChange({
       ...filters,
@@ -455,7 +443,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
           )}
         </div>
       </CardHeader>
-      
+
       {isExpanded && (
         <CardContent className="space-y-4">
           {/* Search */}
@@ -472,7 +460,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
               />
             </div>
           </div>
-          
+
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             {/* Category Filter */}
             <div className="space-y-2">
@@ -500,7 +488,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
                 </SelectContent>
               </Select>
             </div>
-            
+
             {/* Priority Filter */}
             <div className="space-y-2">
               <Label>Priority</Label>
@@ -521,7 +509,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
                 </SelectContent>
               </Select>
             </div>
-            
+
             {/* Status Filter */}
             <div className="space-y-2">
               <Label>Status</Label>
@@ -539,7 +527,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
                 </SelectContent>
               </Select>
             </div>
-            
+
             {/* Sort Order */}
             <div className="space-y-2">
               <Label>Sort by</Label>
@@ -566,7 +554,7 @@ export function TodoFilters({ filters, onFiltersChange, totalCount, filteredCoun
               </Select>
             </div>
           </div>
-          
+
           {/* Results summary */}
           <div className="flex items-center justify-between text-sm text-muted-foreground pt-2 border-t">
             <span>
@@ -638,7 +626,7 @@ export function TodoStats() {
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center space-x-2">
@@ -650,7 +638,7 @@ export function TodoStats() {
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center space-x-2">
@@ -662,7 +650,7 @@ export function TodoStats() {
             </div>
           </CardContent>
         </Card>
-        
+
         <Card>
           <CardContent className="p-6">
             <div className="flex items-center space-x-2">
@@ -689,31 +677,31 @@ export function TodoStats() {
                 <span className="text-sm">High Priority</span>
                 <Badge variant="destructive">{stats.byPriority.high}</Badge>
               </div>
-              <Progress 
-                value={stats.total > 0 ? (stats.byPriority.high / stats.total) * 100 : 0} 
-                className="h-2" 
+              <Progress
+                value={stats.total > 0 ? (stats.byPriority.high / stats.total) * 100 : 0}
+                className="h-2"
               />
             </div>
-            
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-sm">Medium Priority</span>
                 <Badge variant="default">{stats.byPriority.medium}</Badge>
               </div>
-              <Progress 
-                value={stats.total > 0 ? (stats.byPriority.medium / stats.total) * 100 : 0} 
-                className="h-2" 
+              <Progress
+                value={stats.total > 0 ? (stats.byPriority.medium / stats.total) * 100 : 0}
+                className="h-2"
               />
             </div>
-            
+
             <div className="space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-sm">Low Priority</span>
                 <Badge variant="secondary">{stats.byPriority.low}</Badge>
               </div>
-              <Progress 
-                value={stats.total > 0 ? (stats.byPriority.low / stats.total) * 100 : 0} 
-                className="h-2" 
+              <Progress
+                value={stats.total > 0 ? (stats.byPriority.low / stats.total) * 100 : 0}
+                className="h-2"
               />
             </div>
           </CardContent>
@@ -849,7 +837,7 @@ export function ProfilePage() {
                   />
                 </div>
               </div>
-              
+
               {isEditing && (
                 <div className="flex justify-end space-x-2">
                   <Button variant="outline" onClick={() => setIsEditing(false)}>
@@ -885,19 +873,22 @@ export function ProfilePage() {
 ### File: `app/hooks/useRealtimeTodos.ts`
 
 ```typescript
-import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
-import { supabase } from '~/lib/supabase';
-import { todoKeys } from './useTodos';
-import { useAuth } from '~/contexts/AuthContext';
-import { toast } from "sonner";
+import { useEffect } from 'react'
+
+import { useQueryClient } from '@tanstack/react-query'
+
+import { useAuth } from '~/contexts/AuthContext'
+import { supabase } from '~/lib/supabase'
+import { toast } from 'sonner'
+
+import { todoKeys } from './useTodos'
 
 export function useRealtimeTodos() {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
+  const queryClient = useQueryClient()
+  const { user } = useAuth()
 
   useEffect(() => {
-    if (!user) return;
+    if (!user) return
 
     const channel = supabase
       .channel('todos-changes')
@@ -911,54 +902,59 @@ export function useRealtimeTodos() {
         },
         (payload) => {
           // Invalidate todos queries to refetch data
-          queryClient.invalidateQueries({ queryKey: todoKeys.lists() });
-          queryClient.invalidateQueries({ queryKey: ['todo-stats'] });
-          
+          queryClient.invalidateQueries({ queryKey: todoKeys.lists() })
+          queryClient.invalidateQueries({ queryKey: ['todo-stats'] })
+
           // Show toast notifications for changes made by other clients
           if (payload.eventType === 'INSERT') {
-            toast.success("New todo added");
+            toast.success('New todo added')
           } else if (payload.eventType === 'UPDATE') {
-            toast.info("Todo updated");
+            toast.info('Todo updated')
           } else if (payload.eventType === 'DELETE') {
-            toast.info("Todo deleted");
+            toast.info('Todo deleted')
           }
         }
       )
-      .subscribe();
+      .subscribe()
 
     return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [user, queryClient]);
+      supabase.removeChannel(channel)
+    }
+  }, [user, queryClient])
 }
 ```
 
 ## Implementation Steps
 
 ### Step 1: Database Extensions (45 minutes)
+
 1. ✅ Create categories table with RLS policies
 2. ✅ Add category reference to todos table
 3. ✅ Create user preferences table
 4. ✅ Test database changes
 
 ### Step 2: Enhanced Types & Hooks (60 minutes)
+
 1. ✅ Create category types and validation
 2. ✅ Create filter types and stats interfaces
 3. ✅ Implement category CRUD hooks
 4. ✅ Implement stats hooks
 
 ### Step 3: Advanced Components (120 minutes)
+
 1. ✅ Build TodoFilters component
 2. ✅ Build TodoStats dashboard
 3. ✅ Create profile page with tabs
 4. ✅ Test all components
 
 ### Step 4: Real-time Features (30 minutes)
+
 1. ✅ Implement real-time todo updates
 2. ✅ Add toast notifications
 3. ✅ Test multi-client synchronization
 
 ### Step 5: Integration (45 minutes)
+
 1. ✅ Update main dashboard to include new components
 2. ✅ Add profile route
 3. ✅ Test complete workflow
@@ -966,6 +962,7 @@ export function useRealtimeTodos() {
 ## Testing Strategy
 
 ### Feature Testing
+
 - [ ] Category creation, editing, deletion
 - [ ] Todo filtering and searching
 - [ ] Statistics accuracy
@@ -974,6 +971,7 @@ export function useRealtimeTodos() {
 - [ ] Responsive design
 
 ### Performance Testing
+
 - [ ] Large dataset handling
 - [ ] Real-time subscription performance
 - [ ] Query optimization verification

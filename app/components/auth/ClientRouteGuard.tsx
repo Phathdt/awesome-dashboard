@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from 'react'
-import { useNavigate } from 'react-router'
+
 import { useAuth } from '~/contexts/AuthContext'
+import { useNavigate } from 'react-router'
 
 interface ClientRouteGuardProps {
   children: ReactNode
@@ -19,7 +20,7 @@ export function ClientRouteGuard({
   requireAuth = false,
   requireGuest = false,
   fallbackComponent,
-  redirectTo
+  redirectTo,
 }: ClientRouteGuardProps) {
   const { user, loading, initialized } = useAuth()
   const navigate = useNavigate()
@@ -44,8 +45,8 @@ export function ClientRouteGuard({
   if (!initialized || loading) {
     return (
       fallbackComponent || (
-        <div className="flex items-center justify-center min-h-[400px]">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <div className='flex items-center justify-center min-h-[400px]'>
+          <div className='h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent' />
         </div>
       )
     )
@@ -75,11 +76,7 @@ export function withAuthGuard<T extends {}>(
 ) {
   return function AuthGuardedComponent(props: T) {
     return (
-      <ClientRouteGuard 
-        requireAuth 
-        fallbackComponent={options?.fallbackComponent}
-        redirectTo={options?.redirectTo}
-      >
+      <ClientRouteGuard requireAuth fallbackComponent={options?.fallbackComponent} redirectTo={options?.redirectTo}>
         <Component {...props} />
       </ClientRouteGuard>
     )
@@ -98,11 +95,7 @@ export function withGuestGuard<T extends {}>(
 ) {
   return function GuestGuardedComponent(props: T) {
     return (
-      <ClientRouteGuard 
-        requireGuest 
-        fallbackComponent={options?.fallbackComponent}
-        redirectTo={options?.redirectTo}
-      >
+      <ClientRouteGuard requireGuest fallbackComponent={options?.fallbackComponent} redirectTo={options?.redirectTo}>
         <Component {...props} />
       </ClientRouteGuard>
     )

@@ -81,7 +81,7 @@ export class ErrorBoundary extends Component<Props, State> {
               <p className="text-muted-foreground">
                 We're sorry, but something unexpected happened. Please try refreshing the page or return to the home page.
               </p>
-              
+
               {process.env.NODE_ENV === "development" && this.state.error && (
                 <details className="text-left p-3 bg-muted rounded-lg">
                   <summary className="cursor-pointer font-medium">
@@ -92,7 +92,7 @@ export class ErrorBoundary extends Component<Props, State> {
                   </pre>
                 </details>
               )}
-              
+
               <div className="flex flex-col sm:flex-row gap-2">
                 <Button onClick={this.handleReset} className="flex-1">
                   <RefreshCw className="h-4 w-4 mr-2" />
@@ -210,69 +210,54 @@ export function ProfileSkeleton() {
 
 ```typescript
 // Debounce utility for search inputs
-export function debounce<T extends (...args: any[]) => any>(
-  func: T,
-  wait: number
-): (...args: Parameters<T>) => void {
-  let timeout: NodeJS.Timeout;
+export function debounce<T extends (...args: any[]) => any>(func: T, wait: number): (...args: Parameters<T>) => void {
+  let timeout: NodeJS.Timeout
   return (...args: Parameters<T>) => {
-    clearTimeout(timeout);
-    timeout = setTimeout(() => func(...args), wait);
-  };
+    clearTimeout(timeout)
+    timeout = setTimeout(() => func(...args), wait)
+  }
 }
 
 // Throttle utility for scroll events
-export function throttle<T extends (...args: any[]) => any>(
-  func: T,
-  limit: number
-): (...args: Parameters<T>) => void {
-  let inThrottle: boolean;
+export function throttle<T extends (...args: any[]) => any>(func: T, limit: number): (...args: Parameters<T>) => void {
+  let inThrottle: boolean
   return (...args: Parameters<T>) => {
     if (!inThrottle) {
-      func(...args);
-      inThrottle = true;
-      setTimeout(() => (inThrottle = false), limit);
+      func(...args)
+      inThrottle = true
+      setTimeout(() => (inThrottle = false), limit)
     }
-  };
+  }
 }
 
 // Virtual scrolling for large lists
-export function useVirtualScroll<T>(
-  items: T[],
-  itemHeight: number,
-  containerHeight: number
-) {
-  const [scrollTop, setScrollTop] = React.useState(0);
-  
-  const startIndex = Math.floor(scrollTop / itemHeight);
-  const endIndex = Math.min(
-    startIndex + Math.ceil(containerHeight / itemHeight) + 1,
-    items.length
-  );
-  
-  const visibleItems = items.slice(startIndex, endIndex);
-  const totalHeight = items.length * itemHeight;
-  const offsetY = startIndex * itemHeight;
-  
+export function useVirtualScroll<T>(items: T[], itemHeight: number, containerHeight: number) {
+  const [scrollTop, setScrollTop] = React.useState(0)
+
+  const startIndex = Math.floor(scrollTop / itemHeight)
+  const endIndex = Math.min(startIndex + Math.ceil(containerHeight / itemHeight) + 1, items.length)
+
+  const visibleItems = items.slice(startIndex, endIndex)
+  const totalHeight = items.length * itemHeight
+  const offsetY = startIndex * itemHeight
+
   return {
     visibleItems,
     totalHeight,
     offsetY,
     setScrollTop,
-  };
+  }
 }
 
 // Memoization for expensive computations
 export function useMemoizedStats(todos: Todo[]) {
   return React.useMemo(() => {
-    const completed = todos.filter(t => t.completed).length;
-    const pending = todos.length - completed;
-    const overdue = todos.filter(t => 
-      !t.completed && t.due_date && new Date(t.due_date) < new Date()
-    ).length;
-    
-    return { completed, pending, overdue };
-  }, [todos]);
+    const completed = todos.filter((t) => t.completed).length
+    const pending = todos.length - completed
+    const overdue = todos.filter((t) => !t.completed && t.due_date && new Date(t.due_date) < new Date()).length
+
+    return { completed, pending, overdue }
+  }, [todos])
 }
 ```
 
@@ -297,7 +282,7 @@ export function VirtualizedTodoList() {
   const { data: todos, isLoading, error } = useTodos();
   const [showForm, setShowForm] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
-  
+
   const { visibleItems, totalHeight, offsetY, setScrollTop } = useVirtualScroll(
     todos || [],
     ITEM_HEIGHT,
@@ -336,7 +321,7 @@ export function VirtualizedTodoList() {
         </CardHeader>
         <CardContent>
           {todos && todos.length > 0 ? (
-            <ScrollArea 
+            <ScrollArea
               className="h-[600px] w-full"
               onScrollCapture={handleScroll}
             >
@@ -414,19 +399,19 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
     const date = new Date(dateString);
     const now = new Date();
     const isOverdue = date < now && !todo.completed;
-    
+
     return {
-      formatted: date.toLocaleDateString('en-US', { 
-        weekday: 'short', 
-        month: 'short', 
-        day: 'numeric' 
+      formatted: date.toLocaleDateString('en-US', {
+        weekday: 'short',
+        month: 'short',
+        day: 'numeric'
       }),
       isOverdue,
-      ariaLabel: `Due ${date.toLocaleDateString('en-US', { 
-        weekday: 'long', 
+      ariaLabel: `Due ${date.toLocaleDateString('en-US', {
+        weekday: 'long',
         year: 'numeric',
-        month: 'long', 
-        day: 'numeric' 
+        month: 'long',
+        day: 'numeric'
       })}${isOverdue ? ', overdue' : ''}`
     };
   };
@@ -458,7 +443,7 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
   };
 
   return (
-    <Card 
+    <Card
       ref={itemRef}
       className={cn(
         "transition-all focus-within:ring-2 focus-within:ring-primary",
@@ -477,7 +462,7 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
           aria-label={`Mark "${todo.title}" as ${todo.completed ? 'incomplete' : 'complete'}`}
           aria-describedby={`todo-${todo.id}-details`}
         />
-        
+
         <div className="flex-1 space-y-1" id={`todo-${todo.id}-details`}>
           <h3 className={cn(
             "font-medium",
@@ -485,11 +470,11 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
           )}>
             {todo.title}
           </h3>
-          
+
           {todo.description && (
             <p className="text-sm text-muted-foreground">
-              {isExpanded || todo.description.length <= 100 
-                ? todo.description 
+              {isExpanded || todo.description.length <= 100
+                ? todo.description
                 : `${todo.description.substring(0, 100)}...`}
               {todo.description.length > 100 && (
                 <Button
@@ -504,17 +489,17 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
               )}
             </p>
           )}
-          
+
           <div className="flex items-center space-x-2">
-            <Badge 
+            <Badge
               variant={getPriorityVariant(todo.priority)}
               aria-label={`Priority: ${PRIORITY_LEVELS[todo.priority]}`}
             >
               {PRIORITY_LEVELS[todo.priority]}
             </Badge>
-            
+
             {dueDate && (
-              <div 
+              <div
                 className={cn(
                   "flex items-center text-xs",
                   dueDate.isOverdue ? "text-destructive" : "text-muted-foreground"
@@ -528,7 +513,7 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
             )}
           </div>
         </div>
-        
+
         <div className="flex items-center space-x-1" role="group" aria-label="Todo actions">
           <Button
             size="sm"
@@ -539,7 +524,7 @@ export function AccessibleTodoItem({ todo, index }: AccessibleTodoItemProps) {
           >
             <Edit className="h-4 w-4" aria-hidden="true" />
           </Button>
-          
+
           <Button
             size="sm"
             variant="ghost"
@@ -607,25 +592,25 @@ export const showToast = {
       description,
       icon: <CheckCircle2 className="h-4 w-4" />,
     }),
-    
+
   error: (message: string, description?: string) =>
     toast.error(message, {
       description,
       icon: <AlertCircle className="h-4 w-4" />,
     }),
-    
+
   info: (message: string, description?: string) =>
     toast.info(message, {
       description,
       icon: <Info className="h-4 w-4" />,
     }),
-    
+
   warning: (message: string, description?: string) =>
     toast.warning(message, {
       description,
       icon: <AlertTriangle className="h-4 w-4" />,
     }),
-    
+
   promise: <T>(
     promise: Promise<T>,
     {
@@ -861,23 +846,23 @@ services:
       context: .
       dockerfile: Dockerfile.production
     ports:
-      - "3000:3000"
+      - '3000:3000'
     environment:
       - NODE_ENV=production
       - SUPABASE_URL=${SUPABASE_URL}
       - SUPABASE_ANON_KEY=${SUPABASE_ANON_KEY}
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:3000/health"]
+      test: ['CMD', 'curl', '-f', 'http://localhost:3000/health']
       interval: 30s
       timeout: 10s
       retries: 3
-      
+
   nginx:
     image: nginx:alpine
     ports:
-      - "80:80"
-      - "443:443"
+      - '80:80'
+      - '443:443'
     volumes:
       - ./nginx.conf:/etc/nginx/nginx.conf
       - ./ssl:/etc/nginx/ssl
@@ -889,35 +874,41 @@ services:
 ## Implementation Steps
 
 ### Step 1: Error Handling & UX (60 minutes)
+
 1. ✅ Implement ErrorBoundary component
 2. ✅ Create comprehensive loading states
 3. ✅ Add toast notification system
 4. ✅ Test error scenarios
 
 ### Step 2: Performance Optimization (90 minutes)
+
 1. ✅ Implement virtual scrolling for large lists
 2. ✅ Add debouncing for search inputs
 3. ✅ Optimize React Query configurations
 4. ✅ Add performance monitoring
 
 ### Step 3: Accessibility (75 minutes)
+
 1. ✅ Enhance keyboard navigation
 2. ✅ Add ARIA labels and descriptions
 3. ✅ Implement focus management
 4. ✅ Test with screen readers
 
 ### Step 4: Theme System (30 minutes)
+
 1. ✅ Implement theme provider
 2. ✅ Add theme switching functionality
 3. ✅ Test dark/light mode transitions
 
 ### Step 5: Testing Setup (45 minutes)
+
 1. ✅ Configure testing utilities
 2. ✅ Add component tests
 3. ✅ Add integration tests
 4. ✅ Set up CI/CD tests
 
 ### Step 6: Deployment Preparation (60 minutes)
+
 1. ✅ Create production Dockerfile
 2. ✅ Set up Docker Compose
 3. ✅ Configure nginx
@@ -926,6 +917,7 @@ services:
 ## Production Checklist
 
 ### Performance
+
 - [ ] Bundle size optimized
 - [ ] Code splitting implemented
 - [ ] Images optimized
@@ -933,6 +925,7 @@ services:
 - [ ] CDN setup (optional)
 
 ### Security
+
 - [ ] Environment variables secured
 - [ ] HTTPS configured
 - [ ] CSP headers implemented
@@ -940,6 +933,7 @@ services:
 - [ ] Input sanitization verified
 
 ### Monitoring
+
 - [ ] Error tracking setup (Sentry, etc.)
 - [ ] Performance monitoring
 - [ ] Uptime monitoring
@@ -947,6 +941,7 @@ services:
 - [ ] Analytics setup
 
 ### SEO & Meta
+
 - [ ] Meta tags configured
 - [ ] Open Graph tags added
 - [ ] Sitemap generated
@@ -954,6 +949,7 @@ services:
 - [ ] Favicon implemented
 
 ### Accessibility
+
 - [ ] WCAG 2.1 AA compliance
 - [ ] Screen reader testing
 - [ ] Keyboard navigation

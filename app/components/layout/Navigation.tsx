@@ -1,8 +1,8 @@
-import { Link, useLocation } from 'react-router'
-import { CheckSquare, Home, User, Settings, PlusCircle } from 'lucide-react'
 import { Button } from '~/components/ui/button'
 import { useAuth } from '~/contexts/AuthContext'
 import { cn } from '~/lib/utils'
+import { CheckSquare, Home, PlusCircle, Settings, User } from 'lucide-react'
+import { Link, useLocation } from 'react-router'
 
 interface NavigationProps {
   className?: string
@@ -70,7 +70,7 @@ export function Navigation({ className, onItemClick }: NavigationProps) {
       {items.map((item) => {
         const Icon = item.icon
         const active = isActive(item.href)
-        
+
         return (
           <Link
             key={item.href}
@@ -83,7 +83,7 @@ export function Navigation({ className, onItemClick }: NavigationProps) {
                 : 'text-muted-foreground hover:bg-muted hover:text-foreground'
             )}
           >
-            <Icon className="h-4 w-4" />
+            <Icon className='h-4 w-4' />
             <span>{item.label}</span>
           </Link>
         )
@@ -95,7 +95,7 @@ export function Navigation({ className, onItemClick }: NavigationProps) {
 // Mobile sheet navigation
 export function MobileNavigation({ onClose }: { onClose?: () => void }) {
   return (
-    <div className="flex flex-col space-y-4 p-4">
+    <div className='flex flex-col space-y-4 p-4'>
       <Navigation onItemClick={onClose} />
     </div>
   )

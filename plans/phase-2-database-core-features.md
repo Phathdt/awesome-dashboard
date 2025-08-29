@@ -31,16 +31,16 @@ CREATE TABLE public.profiles (
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 -- Policies
-CREATE POLICY "Public profiles are viewable by everyone" 
-ON public.profiles FOR SELECT 
+CREATE POLICY "Public profiles are viewable by everyone"
+ON public.profiles FOR SELECT
 USING (true);
 
-CREATE POLICY "Users can insert their own profile" 
-ON public.profiles FOR INSERT 
+CREATE POLICY "Users can insert their own profile"
+ON public.profiles FOR INSERT
 WITH CHECK (auth.uid() = id);
 
-CREATE POLICY "Users can update their own profile" 
-ON public.profiles FOR UPDATE 
+CREATE POLICY "Users can update their own profile"
+ON public.profiles FOR UPDATE
 USING (auth.uid() = id);
 ```
 
@@ -64,20 +64,20 @@ CREATE TABLE public.todos (
 ALTER TABLE public.todos ENABLE ROW LEVEL SECURITY;
 
 -- Policies
-CREATE POLICY "Users can view their own todos" 
-ON public.todos FOR SELECT 
+CREATE POLICY "Users can view their own todos"
+ON public.todos FOR SELECT
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can insert their own todos" 
-ON public.todos FOR INSERT 
+CREATE POLICY "Users can insert their own todos"
+ON public.todos FOR INSERT
 WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update their own todos" 
-ON public.todos FOR UPDATE 
+CREATE POLICY "Users can update their own todos"
+ON public.todos FOR UPDATE
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete their own todos" 
-ON public.todos FOR DELETE 
+CREATE POLICY "Users can delete their own todos"
+ON public.todos FOR DELETE
 USING (auth.uid() = user_id);
 
 -- Indexes for performance
@@ -131,58 +131,58 @@ CREATE TRIGGER handle_updated_at BEFORE UPDATE ON public.todos
 ### File: `app/types/todo.ts`
 
 ```typescript
-import { z } from "zod";
+import { z } from 'zod'
 
 // Priority levels
 export const PRIORITY_LEVELS = {
-  1: "Low",
-  2: "Medium", 
-  3: "High"
-} as const;
+  1: 'Low',
+  2: 'Medium',
+  3: 'High',
+} as const
 
-export type Priority = keyof typeof PRIORITY_LEVELS;
+export type Priority = keyof typeof PRIORITY_LEVELS
 
 // Zod schemas
 export const todoSchema = z.object({
-  title: z.string().min(1, "Title is required").max(100, "Title too long"),
-  description: z.string().max(500, "Description too long").optional(),
+  title: z.string().min(1, 'Title is required').max(100, 'Title too long'),
+  description: z.string().max(500, 'Description too long').optional(),
   priority: z.number().min(1).max(3).default(1),
   due_date: z.date().optional(),
-});
+})
 
-export const createTodoSchema = todoSchema;
-export const updateTodoSchema = todoSchema.partial();
+export const createTodoSchema = todoSchema
+export const updateTodoSchema = todoSchema.partial()
 
 // TypeScript interfaces
 export interface Todo {
-  id: string;
-  user_id: string;
-  title: string;
-  description?: string;
-  completed: boolean;
-  priority: Priority;
-  due_date?: string;
-  created_at: string;
-  updated_at: string;
+  id: string
+  user_id: string
+  title: string
+  description?: string
+  completed: boolean
+  priority: Priority
+  due_date?: string
+  created_at: string
+  updated_at: string
 }
 
 export interface CreateTodoInput {
-  title: string;
-  description?: string;
-  priority?: Priority;
-  due_date?: Date;
+  title: string
+  description?: string
+  priority?: Priority
+  due_date?: Date
 }
 
 export interface UpdateTodoInput {
-  title?: string;
-  description?: string;
-  completed?: boolean;
-  priority?: Priority;
-  due_date?: Date;
+  title?: string
+  description?: string
+  completed?: boolean
+  priority?: Priority
+  due_date?: Date
 }
 
 // Form types
-export type TodoFormData = z.infer<typeof todoSchema>;
+export type TodoFormData = z.infer<typeof todoSchema>
 ```
 
 ## React Query Hooks
@@ -190,10 +190,11 @@ export type TodoFormData = z.infer<typeof todoSchema>;
 ### File: `app/hooks/useTodos.ts`
 
 ```typescript
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { supabase } from "~/lib/supabase";
-import type { Todo, CreateTodoInput, UpdateTodoInput } from "~/types/todo";
-import { useAuth } from "~/contexts/AuthContext";
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { useAuth } from '~/contexts/AuthContext'
+import { supabase } from '~/lib/supabase'
+import type { CreateTodoInput, Todo, UpdateTodoInput } from '~/types/todo'
 
 // Query keys
 export const todoKeys = {
@@ -202,106 +203,95 @@ export const todoKeys = {
   list: (filters: string) => [...todoKeys.lists(), filters] as const,
   details: () => [...todoKeys.all, 'detail'] as const,
   detail: (id: string) => [...todoKeys.details(), id] as const,
-};
+}
 
 // Fetch todos
 export function useTodos() {
-  const { user } = useAuth();
-  
+  const { user } = useAuth()
+
   return useQuery({
     queryKey: todoKeys.lists(),
     queryFn: async (): Promise<Todo[]> => {
-      if (!user) throw new Error("User not authenticated");
-      
-      const { data, error } = await supabase
-        .from('todos')
-        .select('*')
-        .order('created_at', { ascending: false });
-      
-      if (error) throw error;
-      return data || [];
+      if (!user) throw new Error('User not authenticated')
+
+      const { data, error } = await supabase.from('todos').select('*').order('created_at', { ascending: false })
+
+      if (error) throw error
+      return data || []
     },
     enabled: !!user,
-  });
+  })
 }
 
 // Create todo
 export function useCreateTodo() {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  
+  const queryClient = useQueryClient()
+  const { user } = useAuth()
+
   return useMutation({
     mutationFn: async (newTodo: CreateTodoInput): Promise<Todo> => {
-      if (!user) throw new Error("User not authenticated");
-      
+      if (!user) throw new Error('User not authenticated')
+
       const { data, error } = await supabase
         .from('todos')
         .insert([{ ...newTodo, user_id: user.id }])
         .select()
-        .single();
-      
-      if (error) throw error;
-      return data;
+        .single()
+
+      if (error) throw error
+      return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: todoKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: todoKeys.lists() })
     },
-  });
+  })
 }
 
 // Update todo
 export function useUpdateTodo() {
-  const queryClient = useQueryClient();
-  
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: async ({ id, updates }: { id: string; updates: UpdateTodoInput }): Promise<Todo> => {
-      const { data, error } = await supabase
-        .from('todos')
-        .update(updates)
-        .eq('id', id)
-        .select()
-        .single();
-      
-      if (error) throw error;
-      return data;
+      const { data, error } = await supabase.from('todos').update(updates).eq('id', id).select().single()
+
+      if (error) throw error
+      return data
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: todoKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: todoKeys.lists() })
     },
-  });
+  })
 }
 
 // Delete todo
 export function useDeleteTodo() {
-  const queryClient = useQueryClient();
-  
+  const queryClient = useQueryClient()
+
   return useMutation({
     mutationFn: async (id: string): Promise<void> => {
-      const { error } = await supabase
-        .from('todos')
-        .delete()
-        .eq('id', id);
-      
-      if (error) throw error;
+      const { error } = await supabase.from('todos').delete().eq('id', id)
+
+      if (error) throw error
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: todoKeys.lists() });
+      queryClient.invalidateQueries({ queryKey: todoKeys.lists() })
     },
-  });
+  })
 }
 
 // Toggle todo completion
 export function useToggleTodo() {
-  const updateTodo = useUpdateTodo();
-  
+  const updateTodo = useUpdateTodo()
+
   return useMutation({
     mutationFn: async (todo: Todo) => {
       return updateTodo.mutateAsync({
         id: todo.id,
-        updates: { completed: !todo.completed }
-      });
+        updates: { completed: !todo.completed },
+      })
     },
-  });
+  })
 }
 ```
 
@@ -355,7 +345,7 @@ export function TodoList() {
               <TodoForm onSuccess={() => setShowForm(false)} onCancel={() => setShowForm(false)} />
             </div>
           )}
-          
+
           {isLoading ? (
             <div className="flex items-center justify-center p-8">
               <Loader2 className="h-6 w-6 animate-spin mr-2" />
@@ -417,7 +407,7 @@ interface TodoItemProps {
 export function TodoItem({ todo }: TodoItemProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-  
+
   const toggleTodo = useToggleTodo();
   const deleteTodo = useDeleteTodo();
 
@@ -434,7 +424,7 @@ export function TodoItem({ todo }: TodoItemProps) {
     const date = new Date(dateString);
     const now = new Date();
     const isOverdue = date < now && !todo.completed;
-    
+
     return {
       formatted: date.toLocaleDateString(),
       isOverdue
@@ -466,7 +456,7 @@ export function TodoItem({ todo }: TodoItemProps) {
             onCheckedChange={() => toggleTodo.mutate(todo)}
             disabled={toggleTodo.isPending}
           />
-          
+
           <div className="flex-1 space-y-1">
             <p className={cn(
               "font-medium",
@@ -474,18 +464,18 @@ export function TodoItem({ todo }: TodoItemProps) {
             )}>
               {todo.title}
             </p>
-            
+
             {todo.description && (
               <p className="text-sm text-muted-foreground">
                 {todo.description}
               </p>
             )}
-            
+
             <div className="flex items-center space-x-2">
               <Badge variant={getPriorityVariant(todo.priority)}>
                 {PRIORITY_LEVELS[todo.priority]}
               </Badge>
-              
+
               {dueDate && (
                 <div className={cn(
                   "flex items-center text-xs",
@@ -497,7 +487,7 @@ export function TodoItem({ todo }: TodoItemProps) {
               )}
             </div>
           </div>
-          
+
           <div className="flex items-center space-x-1">
             <Button
               size="sm"
@@ -507,7 +497,7 @@ export function TodoItem({ todo }: TodoItemProps) {
             >
               <Edit className="h-4 w-4" />
             </Button>
-            
+
             <Button
               size="sm"
               variant="ghost"
@@ -670,23 +660,27 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
 ## Implementation Steps
 
 ### Step 1: Database Setup (30 minutes)
+
 1. ✅ Create Supabase database tables
 2. ✅ Set up RLS policies
 3. ✅ Create database functions and triggers
 4. ✅ Test database permissions
 
 ### Step 2: TypeScript Types (15 minutes)
+
 1. ✅ Create `app/types/todo.ts` with all interfaces
 2. ✅ Add Zod validation schemas
 3. ✅ Export necessary types
 
 ### Step 3: React Query Hooks (45 minutes)
+
 1. ✅ Create `app/hooks/useTodos.ts`
 2. ✅ Implement CRUD operations
 3. ✅ Add proper error handling
 4. ✅ Test hooks with React Query DevTools
 
 ### Step 4: Core Components (90 minutes)
+
 1. ✅ Install additional shadcn/ui components
 2. ✅ Build TodoList component
 3. ✅ Build TodoItem component
@@ -694,6 +688,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
 5. ✅ Test component interactions
 
 ### Step 5: Route Integration (30 minutes)
+
 1. ✅ Update dashboard route to include TodoList
 2. ✅ Test full todo workflow
 3. ✅ Verify authentication integration
@@ -701,6 +696,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
 ## Testing Strategy
 
 ### Manual Testing
+
 - [ ] Create, read, update, delete todos
 - [ ] Test priority levels and display
 - [ ] Verify RLS policies work correctly
@@ -709,6 +705,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
 - [ ] Test loading and error states
 
 ### Database Testing
+
 - [ ] Verify RLS prevents data access between users
 - [ ] Test database triggers work correctly
 - [ ] Check performance with sample data
@@ -729,6 +726,7 @@ export function TodoForm({ todo, onSuccess, onCancel }: TodoFormProps) {
 ## Next Phase Prerequisites
 
 Before moving to Phase 3, ensure:
+
 - [ ] All acceptance criteria are met
 - [ ] Database schema is stable
 - [ ] Core CRUD operations work flawlessly

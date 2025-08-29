@@ -1,15 +1,12 @@
-import { type MetaFunction } from 'react-router'
-import { Link, useNavigate } from 'react-router'
 import { useEffect } from 'react'
+
 import { LoginForm } from '~/components/auth/LoginForm'
 import { AuthLayout } from '~/components/layout/Layout'
 import { useAuth } from '~/contexts/AuthContext'
+import { Link, useNavigate, type MetaFunction } from 'react-router'
 
 export const meta: MetaFunction = () => {
-  return [
-    { title: 'Login | Todo App' },
-    { name: 'description', content: 'Sign in to your Todo App account' },
-  ]
+  return [{ title: 'Login | Todo App' }, { name: 'description', content: 'Sign in to your Todo App account' }]
 }
 
 // No server-side loader or action needed for SPA mode
@@ -41,9 +38,9 @@ export default function LoginPage() {
   if (!initialized) {
     return (
       <AuthLayout>
-        <div className="w-full max-w-md space-y-6">
-          <div className="flex items-center justify-center p-8">
-            <div className="h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent" />
+        <div className='w-full max-w-md space-y-6'>
+          <div className='flex items-center justify-center p-8'>
+            <div className='h-8 w-8 animate-spin rounded-full border-4 border-primary border-t-transparent' />
           </div>
         </div>
       </AuthLayout>
@@ -57,18 +54,11 @@ export default function LoginPage() {
 
   return (
     <AuthLayout>
-      <div className="w-full max-w-md space-y-6">
-        <LoginForm 
-          onSuccess={handleLoginSuccess}
-          onSwitchToRegister={handleSwitchToRegister}
-          useServerAction={false}
-        />
-        
-        <div className="text-center">
-          <Link 
-            to="/" 
-            className="text-sm text-muted-foreground hover:text-primary transition-colors"
-          >
+      <div className='w-full max-w-md space-y-6'>
+        <LoginForm onSuccess={handleLoginSuccess} onSwitchToRegister={handleSwitchToRegister} />
+
+        <div className='text-center'>
+          <Link to='/' className='text-sm text-muted-foreground hover:text-primary transition-colors'>
             ← Back to home
           </Link>
         </div>

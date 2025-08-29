@@ -1,6 +1,7 @@
-import { redirect } from 'react-router'
-import type { User, Session } from '@supabase/supabase-js'
+import type { Session, User } from '@supabase/supabase-js'
+
 import { createSupabaseServerClient } from '~/lib/supabase'
+import { redirect } from 'react-router'
 
 export interface AuthLoaderData {
   user: User | null
@@ -12,18 +13,18 @@ export interface AuthLoaderData {
  * Returns user and session data, or null if not authenticated
  */
 export async function getAuthenticatedUser(request: Request): Promise<{
-  user: User | null;
-  session: Session | null;
-  response: Response;
+  user: User | null
+  session: Session | null
+  response: Response
 }> {
   const response = new Response()
-  
+
   try {
     const { supabase, response: supabaseResponse } = createSupabaseServerClient(request)
-    
+
     console.log('Getting authenticated user for:', request.url)
     console.log('Request cookies:', request.headers.get('Cookie'))
-    
+
     // Try to get session
     const {
       data: { session },
@@ -72,7 +73,7 @@ export async function getAuthenticatedUser(request: Request): Promise<{
 export async function requireAuth(request: Request, redirectTo: string = '/auth/login') {
   console.log('requireAuth called for:', request.url)
   const { user, session, response } = await getAuthenticatedUser(request)
-  
+
   if (!user || !session) {
     console.log('No authenticated user found, redirecting to login')
     const url = new URL(request.url)
@@ -89,7 +90,7 @@ export async function requireAuth(request: Request, redirectTo: string = '/auth/
  */
 export async function requireGuest(request: Request, redirectTo: string = '/dashboard') {
   const { user, session, response } = await getAuthenticatedUser(request)
-  
+
   if (user && session) {
     throw redirect(redirectTo)
   }

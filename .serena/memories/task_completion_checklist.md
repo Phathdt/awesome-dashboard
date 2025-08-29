@@ -1,6 +1,7 @@
 # Task Completion Checklist
 
 ## Pre-commit/Push Rules
+
 1. **Code Quality**
    - Run `pnpm typecheck` to ensure TypeScript compilation
    - Fix any type errors or warnings
@@ -31,6 +32,7 @@
    - Create clean, professional commit messages
 
 ## Deployment Checklist
+
 1. Run `pnpm build` to ensure production build works
 2. Test the production build locally with `pnpm start`
 3. Verify Docker build if using containers
@@ -38,6 +40,7 @@
 5. Ensure database migrations are applied (for Supabase integration)
 
 ## Development Workflow
+
 1. Create feature branch from main
 2. Implement changes with proper TypeScript types
 3. Test functionality locally with `pnpm dev`

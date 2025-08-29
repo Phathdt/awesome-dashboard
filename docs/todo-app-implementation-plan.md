@@ -21,6 +21,7 @@
 This implementation plan details how to transform the existing React Router v7 application into a comprehensive Todo application with user authentication, real-time updates, and secure data management using Supabase as the backend.
 
 ### Key Features
+
 - User authentication with email/password and social login
 - CRUD operations for todos (Create, Read, Update, Delete)
 - Real-time todo updates across sessions
@@ -35,6 +36,7 @@ This implementation plan details how to transform the existing React Router v7 a
 ## Technology Stack
 
 ### Frontend
+
 - **React Router v7**: Latest routing with SSR support
 - **React 19.1.0**: Modern React with latest features
 - **TypeScript**: Type safety and developer experience
@@ -46,6 +48,7 @@ This implementation plan details how to transform the existing React Router v7 a
 - **Lucide React**: Beautiful & consistent icon library
 
 ### Backend (Supabase)
+
 - **Supabase Auth**: User authentication and authorization
 - **PostgreSQL**: Relational database with RLS (Row Level Security)
 - **Supabase Storage**: File upload for avatars
@@ -53,6 +56,7 @@ This implementation plan details how to transform the existing React Router v7 a
 - **Edge Functions**: Optional serverless functions for complex logic
 
 ### Development Tools
+
 - **pnpm**: Package manager
 - **Vite**: Build tool and dev server
 - **ESLint**: Code linting
@@ -77,6 +81,7 @@ This implementation plan details how to transform the existing React Router v7 a
 ```
 
 ### Data Flow
+
 1. **Authentication**: Users authenticate via Supabase Auth
 2. **Route Protection**: React Router middleware checks auth status
 3. **Data Fetching**: React Query manages server state from Supabase
@@ -89,12 +94,14 @@ This implementation plan details how to transform the existing React Router v7 a
 ## Database Schema Design
 
 ### Users Table (Built-in Supabase Auth)
+
 ```sql
 -- auth.users (managed by Supabase)
 -- Contains: id, email, encrypted_password, created_at, updated_at, etc.
 ```
 
 ### Profiles Table
+
 ```sql
 CREATE TABLE public.profiles (
   id UUID REFERENCES auth.users(id) ON DELETE CASCADE PRIMARY KEY,
@@ -110,20 +117,21 @@ CREATE TABLE public.profiles (
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
 
 -- Policies
-CREATE POLICY "Public profiles are viewable by everyone" 
-ON public.profiles FOR SELECT 
+CREATE POLICY "Public profiles are viewable by everyone"
+ON public.profiles FOR SELECT
 USING (true);
 
-CREATE POLICY "Users can insert their own profile" 
-ON public.profiles FOR INSERT 
+CREATE POLICY "Users can insert their own profile"
+ON public.profiles FOR INSERT
 WITH CHECK (auth.uid() = id);
 
-CREATE POLICY "Users can update their own profile" 
-ON public.profiles FOR UPDATE 
+CREATE POLICY "Users can update their own profile"
+ON public.profiles FOR UPDATE
 USING (auth.uid() = id);
 ```
 
 ### Todos Table
+
 ```sql
 CREATE TABLE public.todos (
   id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
@@ -141,20 +149,20 @@ CREATE TABLE public.todos (
 ALTER TABLE public.todos ENABLE ROW LEVEL SECURITY;
 
 -- Policies
-CREATE POLICY "Users can view their own todos" 
-ON public.todos FOR SELECT 
+CREATE POLICY "Users can view their own todos"
+ON public.todos FOR SELECT
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can insert their own todos" 
-ON public.todos FOR INSERT 
+CREATE POLICY "Users can insert their own todos"
+ON public.todos FOR INSERT
 WITH CHECK (auth.uid() = user_id);
 
-CREATE POLICY "Users can update their own todos" 
-ON public.todos FOR UPDATE 
+CREATE POLICY "Users can update their own todos"
+ON public.todos FOR UPDATE
 USING (auth.uid() = user_id);
 
-CREATE POLICY "Users can delete their own todos" 
-ON public.todos FOR DELETE 
+CREATE POLICY "Users can delete their own todos"
+ON public.todos FOR DELETE
 USING (auth.uid() = user_id);
 
 -- Indexes for performance
@@ -164,6 +172,7 @@ CREATE INDEX idx_todos_due_date ON public.todos(due_date);
 ```
 
 ### Database Functions
+
 ```sql
 -- Function to handle new user registration
 CREATE OR REPLACE FUNCTION public.handle_new_user()
@@ -207,16 +216,18 @@ CREATE TRIGGER handle_updated_at BEFORE UPDATE ON public.todos
 ## Authentication Flow
 
 ### 1. Authentication States
+
 ```typescript
 type AuthState = {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  error: AuthError | null;
+  user: User | null
+  session: Session | null
+  loading: boolean
+  error: AuthError | null
 }
 ```
 
 ### 2. Authentication Flow Diagram
+
 ```
 ┌─────────────┐    ┌─────────────┐    ┌─────────────┐
 │   Landing   │───►│    Auth     │───►│  Dashboard  │
@@ -232,34 +243,34 @@ type AuthState = {
 ```
 
 ### 3. Authentication Middleware (React Router v7)
+
 ```typescript
 // app/middleware/auth.server.ts
-import { redirect } from "react-router";
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient } from '@supabase/ssr'
+
+import { redirect } from 'react-router'
 
 export async function authMiddleware({ request, context }) {
-  const response = new Response();
-  const supabase = createServerClient(
-    process.env.SUPABASE_URL!,
-    process.env.SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        get: (name) => request.headers.get('cookie'),
-        set: (name, value, options) => {
-          response.headers.append('set-cookie', serialize(name, value, options));
-        },
+  const response = new Response()
+  const supabase = createServerClient(process.env.SUPABASE_URL!, process.env.SUPABASE_ANON_KEY!, {
+    cookies: {
+      get: (name) => request.headers.get('cookie'),
+      set: (name, value, options) => {
+        response.headers.append('set-cookie', serialize(name, value, options))
       },
-    }
-  );
+    },
+  })
 
-  const { data: { session } } = await supabase.auth.getSession();
-  
+  const {
+    data: { session },
+  } = await supabase.auth.getSession()
+
   if (!session) {
-    throw redirect('/auth/login');
+    throw redirect('/auth/login')
   }
 
-  context.set('user', session.user);
-  context.set('supabase', supabase);
+  context.set('user', session.user)
+  context.set('supabase', supabase)
 }
 ```
 
@@ -268,6 +279,7 @@ export async function authMiddleware({ request, context }) {
 ## Component Architecture
 
 ### 1. Component Hierarchy
+
 ```
 App
 ├── AuthProvider (Context)
@@ -298,20 +310,22 @@ App
 ### 2. Key Components
 
 #### AuthProvider Context
+
 ```typescript
 // app/contexts/AuthContext.tsx
 interface AuthContextType {
-  user: User | null;
-  session: Session | null;
-  loading: boolean;
-  signIn: (email: string, password: string) => Promise<void>;
-  signUp: (email: string, password: string) => Promise<void>;
-  signOut: () => Promise<void>;
-  updateProfile: (updates: ProfileUpdate) => Promise<void>;
+  user: User | null
+  session: Session | null
+  loading: boolean
+  signIn: (email: string, password: string) => Promise<void>
+  signUp: (email: string, password: string) => Promise<void>
+  signOut: () => Promise<void>
+  updateProfile: (updates: ProfileUpdate) => Promise<void>
 }
 ```
 
 #### TodoItem Component (with shadcn/ui)
+
 ```typescript
 // app/components/TodoItem.tsx
 import { Card, CardContent } from "@/components/ui/card"
@@ -360,6 +374,7 @@ export function TodoItem({ todo, onUpdate, onDelete }: TodoItemProps) {
 ```
 
 #### TodoForm Component (with shadcn/ui)
+
 ```typescript
 // app/components/TodoForm.tsx
 import { useForm } from "react-hook-form"
@@ -405,7 +420,7 @@ export function TodoForm({ onSubmit, initialValues, mode }: TodoFormProps) {
             </FormItem>
           )}
         />
-        
+
         <FormField
           control={form.control}
           name="description"
@@ -455,22 +470,26 @@ export function TodoForm({ onSubmit, initialValues, mode }: TodoFormProps) {
 ## State Management Strategy
 
 ### 1. Authentication State (React Context)
+
 - User session management
 - Authentication state persistence
 - Global user data access
 
 ### 2. Server State (React Query)
+
 - Todo CRUD operations
 - User profile management
 - Optimistic updates for better UX
 - Real-time synchronization with Supabase
 
 ### 3. Client State (useState/useReducer)
+
 - Form states
 - UI states (loading, modals, filters)
 - Temporary/local data
 
 ### 4. React Query Configuration
+
 ```typescript
 // app/lib/queryClient.ts
 const queryClient = new QueryClient({
@@ -480,40 +499,40 @@ const queryClient = new QueryClient({
       cacheTime: 10 * 60 * 1000, // 10 minutes
       refetchOnWindowFocus: false,
       retry: (failureCount, error) => {
-        if (error?.status === 401) return false;
-        return failureCount < 3;
-      }
+        if (error?.status === 401) return false
+        return failureCount < 3
+      },
     },
     mutations: {
       onError: (error) => {
-        console.error('Mutation error:', error);
+        console.error('Mutation error:', error)
         // Show error toast
-      }
-    }
-  }
-});
+      },
+    },
+  },
+})
 ```
 
 ### 5. Custom Hooks for Todos
+
 ```typescript
 // app/hooks/useTodos.ts
 export function useTodos() {
   return useQuery({
     queryKey: ['todos'],
-    queryFn: () => supabase.from('todos').select('*').order('created_at', { ascending: false })
-  });
+    queryFn: () => supabase.from('todos').select('*').order('created_at', { ascending: false }),
+  })
 }
 
 export function useCreateTodo() {
-  const queryClient = useQueryClient();
-  
+  const queryClient = useQueryClient()
+
   return useMutation({
-    mutationFn: (newTodo: CreateTodoInput) =>
-      supabase.from('todos').insert([newTodo]).select().single(),
+    mutationFn: (newTodo: CreateTodoInput) => supabase.from('todos').insert([newTodo]).select().single(),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['todos'] });
-    }
-  });
+      queryClient.invalidateQueries({ queryKey: ['todos'] })
+    },
+  })
 }
 ```
 
@@ -522,27 +541,31 @@ export function useCreateTodo() {
 ## Security Implementation
 
 ### 1. Row Level Security (RLS)
+
 - All tables have RLS enabled by default
 - Users can only access their own data
 - Policies enforce data isolation
 
 ### 2. Authentication Security
+
 - JWT tokens for secure sessions
 - Secure cookie handling in SSR
 - Auth state validation on route access
 
 ### 3. Input Validation
+
 ```typescript
 // app/lib/validation.ts
 export const todoSchema = z.object({
   title: z.string().min(1).max(100),
   description: z.string().max(500).optional(),
   priority: z.number().min(1).max(3),
-  due_date: z.date().optional()
-});
+  due_date: z.date().optional(),
+})
 ```
 
 ### 4. Environment Variables
+
 ```env
 # .env
 SUPABASE_URL=your_supabase_url
@@ -557,6 +580,7 @@ SUPABASE_SERVICE_KEY=your_service_key # Server only - never expose to client
 ### Phase 1: Project Setup & Authentication (Week 1)
 
 #### Dependencies Installation
+
 ```bash
 # Install Supabase and React Query
 pnpm add @supabase/supabase-js @supabase/ssr
@@ -578,6 +602,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
 ```
 
 #### Tasks:
+
 1. **Setup Supabase Project**
    - Create new Supabase project
    - Configure authentication settings
@@ -602,6 +627,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
    - Add loading states using shadcn/ui Skeleton components
 
 #### Files to Create/Modify:
+
 - `components.json` - shadcn/ui configuration file
 - `/app/lib/utils.ts` - Utility functions (cn, etc.)
 - `/app/lib/supabase.ts` - Supabase client setup
@@ -617,6 +643,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
 ### Phase 2: Database Schema & Core Features (Week 2)
 
 #### Tasks:
+
 1. **Database Setup**
    - Create profiles table
    - Create todos table
@@ -637,6 +664,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
    - Add completion status with shadcn/ui Checkbox
 
 #### Files to Create/Modify:
+
 - `/app/lib/queryClient.ts` - React Query configuration
 - `/app/hooks/useTodos.ts` - Todo-related hooks
 - `/app/hooks/useProfile.ts` - Profile-related hooks
@@ -648,6 +676,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
 ### Phase 3: Enhanced Features & UX (Week 3)
 
 #### Tasks:
+
 1. **Advanced Todo Features with shadcn/ui**
    - Todo priorities with shadcn/ui Select and Badge
    - Due dates with shadcn/ui Calendar and DatePicker
@@ -665,6 +694,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
    - Optimistic updates with shadcn/ui loading states
 
 #### Files to Create/Modify:
+
 - `/app/components/todo/TodoFilters.tsx` - Filter and search with shadcn/ui
 - `/app/components/todo/TodoStats.tsx` - Statistics with shadcn/ui Chart/Progress
 - `/app/routes/_authenticated.profile.tsx` - Profile page with shadcn/ui Tabs
@@ -675,6 +705,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
 ### Phase 4: Polish & Optimization (Week 4)
 
 #### Tasks:
+
 1. **UI/UX Improvements**
    - Loading states
    - Error boundaries
@@ -692,6 +723,7 @@ npx shadcn@latest add dialog toast tabs avatar progress
    - Update documentation
 
 #### Files to Create/Modify:
+
 - `/app/components/ui/Toast.tsx` - Notification system
 - `/app/components/ui/Loading.tsx` - Loading components
 - `/app/components/ErrorBoundary.tsx` - Error boundary
@@ -783,6 +815,7 @@ app/
 ```
 
 ### shadcn/ui Configuration (components.json)
+
 ```json
 {
   "style": "default",
@@ -807,6 +840,7 @@ app/
 ## Implementation Checklist
 
 ### Phase 1: Setup & Authentication
+
 - [ ] Create Supabase project and configure
 - [ ] Install required dependencies (Supabase, React Query, Zod, etc.)
 - [ ] **Initialize shadcn/ui** (`npx shadcn@latest init`)
@@ -824,6 +858,7 @@ app/
 - [ ] Test authentication flow end-to-end
 
 ### Phase 2: Database & Core Features
+
 - [ ] Design and create database schema (profiles, todos)
 - [ ] Set up Row Level Security policies
 - [ ] Create database functions and triggers
@@ -839,6 +874,7 @@ app/
 - [ ] Test CRUD operations with proper data isolation
 
 ### Phase 3: Enhanced Features
+
 - [ ] **Add todo priorities** with shadcn/ui Select and Badge components
 - [ ] **Add due dates** using shadcn/ui Calendar and DatePicker
 - [ ] **Implement search and filtering** with shadcn/ui Input and Select
@@ -853,6 +889,7 @@ app/
 - [ ] Test real-time functionality across multiple sessions
 
 ### Phase 4: Polish & Production
+
 - [ ] **Add comprehensive loading states** using shadcn/ui Skeleton components
 - [ ] **Implement error boundaries** with custom error pages
 - [ ] **Create toast notification system** using shadcn/ui Toast components
@@ -869,6 +906,7 @@ app/
 - [ ] Monitor performance and errors
 
 ### Security Checklist
+
 - [ ] Enable RLS on all tables
 - [ ] Verify RLS policies prevent data leaks
 - [ ] Implement proper input validation
@@ -881,6 +919,7 @@ app/
 - [ ] Audit third-party dependencies
 
 ### Performance Checklist
+
 - [ ] Implement query optimization
 - [ ] Add proper database indexes
 - [ ] Set up caching strategies
@@ -897,21 +936,25 @@ app/
 ## Architecture Decision Records (ADRs)
 
 ### ADR-001: React Router v7 for Routing
+
 **Status**: Accepted
 **Decision**: Use React Router v7 for routing with SSR support
 **Rationale**: Provides modern routing with excellent TypeScript support, built-in SSR capabilities, and middleware support for authentication
 
 ### ADR-002: React Query for Server State
+
 **Status**: Accepted  
 **Decision**: Use TanStack Query v5 for server state management
 **Rationale**: Excellent caching, optimistic updates, real-time synchronization, and great developer experience
 
 ### ADR-003: Supabase for Backend
+
 **Status**: Accepted
 **Decision**: Use Supabase as the complete backend solution
 **Rationale**: Provides authentication, database, storage, and real-time features with excellent security (RLS) and developer experience
 
 ### ADR-004: Context API for Auth State
+
 **Status**: Accepted
 **Decision**: Use React Context API for authentication state management
 **Rationale**: Simple, built-in solution that works well with SSR and doesn't require additional dependencies
@@ -932,21 +975,21 @@ app/
 
 ### Key shadcn/ui Components for Todo App
 
-| Component | Usage | Installation |
-|-----------|--------|-------------|
-| `Form` | Login, register, todo creation/editing | `npx shadcn@latest add form` |
-| `Card` | Todo items, stat cards, layout sections | `npx shadcn@latest add card` |
-| `Button` | Actions, navigation, form submission | `npx shadcn@latest add button` |
-| `Input/Textarea` | Text fields, search, todo descriptions | `npx shadcn@latest add input textarea` |
-| `Select` | Priority selection, filtering | `npx shadcn@latest add select` |
-| `Calendar` | Due date selection | `npx shadcn@latest add calendar` |
-| `Dialog` | Modals, confirmations, todo editing | `npx shadcn@latest add dialog` |
-| `Toast` | Notifications, success/error messages | `npx shadcn@latest add toast` |
-| `Badge` | Priority indicators, status labels | `npx shadcn@latest add badge` |
-| `Checkbox` | Todo completion, bulk actions | `npx shadcn@latest add checkbox` |
-| `Avatar` | User profile images | `npx shadcn@latest add avatar` |
-| `Progress` | Loading states, completion metrics | `npx shadcn@latest add progress` |
-| `Chart` | Todo statistics and analytics | `npx shadcn@latest add chart` |
+| Component        | Usage                                   | Installation                           |
+| ---------------- | --------------------------------------- | -------------------------------------- |
+| `Form`           | Login, register, todo creation/editing  | `npx shadcn@latest add form`           |
+| `Card`           | Todo items, stat cards, layout sections | `npx shadcn@latest add card`           |
+| `Button`         | Actions, navigation, form submission    | `npx shadcn@latest add button`         |
+| `Input/Textarea` | Text fields, search, todo descriptions  | `npx shadcn@latest add input textarea` |
+| `Select`         | Priority selection, filtering           | `npx shadcn@latest add select`         |
+| `Calendar`       | Due date selection                      | `npx shadcn@latest add calendar`       |
+| `Dialog`         | Modals, confirmations, todo editing     | `npx shadcn@latest add dialog`         |
+| `Toast`          | Notifications, success/error messages   | `npx shadcn@latest add toast`          |
+| `Badge`          | Priority indicators, status labels      | `npx shadcn@latest add badge`          |
+| `Checkbox`       | Todo completion, bulk actions           | `npx shadcn@latest add checkbox`       |
+| `Avatar`         | User profile images                     | `npx shadcn@latest add avatar`         |
+| `Progress`       | Loading states, completion metrics      | `npx shadcn@latest add progress`       |
+| `Chart`          | Todo statistics and analytics           | `npx shadcn@latest add chart`          |
 
 ### Implementation Considerations
 

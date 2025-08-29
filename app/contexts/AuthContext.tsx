@@ -1,7 +1,9 @@
-import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react'
-import type { User, Session } from '@supabase/supabase-js'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+
+import type { Session, User } from '@supabase/supabase-js'
+
 import { supabase } from '~/lib/supabase'
-import type { AuthContextType, RegisterFormData, AuthState } from '~/types/auth'
+import type { AuthContextType, AuthState, OAuthProvider, RegisterFormData } from '~/types/auth'
 import { getAuthErrorMessage } from '~/types/auth'
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined)
@@ -17,13 +19,13 @@ export function AuthProvider({ children }: AuthProviderProps) {
     loading: true, // Start with loading true for client-side initialization
     initialized: false,
   })
-  
+
   const authStateRef = useRef(authState)
 
   useEffect(() => {
     // Always get initial session in client-side mode
     supabase.auth.getSession().then(({ data: { session } }) => {
-      setAuthState(prev => ({
+      setAuthState((prev) => ({
         ...prev,
         user: session?.user || null,
         session,
@@ -60,8 +62,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const signIn = async (email: string, password: string) => {
     try {
-      setAuthState(prev => ({ ...prev, loading: true }))
-      
+      setAuthState((prev) => ({ ...prev, loading: true }))
+
       const { data, error } = await supabase.auth.signInWithPassword({
         email,
         password,
@@ -89,14 +91,14 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error) {
       return { error: getAuthErrorMessage(error) }
     } finally {
-      setAuthState(prev => ({ ...prev, loading: false }))
+      setAuthState((prev) => ({ ...prev, loading: false }))
     }
   }
 
   const signUp = async (data: RegisterFormData) => {
     try {
-      setAuthState(prev => ({ ...prev, loading: true }))
-      
+      setAuthState((prev) => ({ ...prev, loading: true }))
+
       const { error } = await supabase.auth.signUp({
         email: data.email,
         password: data.password,
@@ -115,18 +117,18 @@ export function AuthProvider({ children }: AuthProviderProps) {
     } catch (error) {
       return { error: getAuthErrorMessage(error) }
     } finally {
-      setAuthState(prev => ({ ...prev, loading: false }))
+      setAuthState((prev) => ({ ...prev, loading: false }))
     }
   }
 
   const signOut = async () => {
     try {
-      setAuthState(prev => ({ ...prev, loading: true }))
+      setAuthState((prev) => ({ ...prev, loading: true }))
       await supabase.auth.signOut()
     } catch (error) {
       console.error('Sign out error:', error)
     } finally {
-      setAuthState(prev => ({ ...prev, loading: false }))
+      setAuthState((prev) => ({ ...prev, loading: false }))
     }
   }
 
@@ -146,19 +148,41 @@ export function AuthProvider({ children }: AuthProviderProps) {
     }
   }
 
+  const signInWithOAuth = async (provider: OAuthProvider) => {
+    try {
+      setAuthState((prev) => ({ ...prev, loading: true }))
+
+      const { data, error } = await supabase.auth.signInWithOAuth({
+        provider,
+        options: {
+          redirectTo: `${window.location.origin}/dashboard`,
+        },
+      })
+
+      if (error) {
+        return { error: getAuthErrorMessage(error) }
+      }
+
+      // OAuth redirect will handle the actual authentication
+      // The auth state change listener will catch the successful login
+      return {}
+    } catch (error) {
+      return { error: getAuthErrorMessage(error) }
+    } finally {
+      setAuthState((prev) => ({ ...prev, loading: false }))
+    }
+  }
+
   const contextValue: AuthContextType = {
     ...authState,
     signIn,
     signUp,
     signOut,
     resetPassword,
+    signInWithOAuth,
   }
 
-  return (
-    <AuthContext.Provider value={contextValue}>
-      {children}
-    </AuthContext.Provider>
-  )
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>
 }
 
 export function useAuth() {

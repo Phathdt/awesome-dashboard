@@ -1,9 +1,11 @@
 # Project Overview
 
 ## Project Purpose
+
 This is a React Router v7 application called "awesome-dashboard" that serves as a modern, production-ready template for building full-stack React applications. The project is currently in its initial state and will be transformed into a comprehensive Todo App with user authentication and Supabase integration.
 
 ## Tech Stack
+
 - **Framework**: React Router v7 with SSR enabled
 - **Frontend**: React 19.1.0 with TypeScript
 - **Styling**: TailwindCSS v4
@@ -14,6 +16,7 @@ This is a React Router v7 application called "awesome-dashboard" that serves as 
 - **State Management (planned)**: React Query (TanStack Query)
 
 ## Key Features
+
 - Server-side rendering (SSR) enabled
 - Hot Module Replacement (HMR)
 - Asset bundling and optimization
@@ -22,6 +25,7 @@ This is a React Router v7 application called "awesome-dashboard" that serves as 
 - Docker containerization support
 
 ## Current Project Structure
+
 ```
 /
 ├── app/
@@ -45,6 +49,7 @@ This is a React Router v7 application called "awesome-dashboard" that serves as 
 ```
 
 ## Development Environment
+
 - Platform: Linux
 - Node.js with ES2022 modules
 - Strict TypeScript configuration
